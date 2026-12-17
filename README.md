@@ -1,10 +1,6 @@
-[![make.fun · u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
-[![rank](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/Maden091/csv-dedupe/rank.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
-[![reward](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/Maden091/csv-dedupe/reward.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
-
 # csv-dedupe
 
-Single-file, zero-dependency Node.js (`main.mjs`) CSV whole-line deduplicator.
+Single-file, zero-dependency Node.js TypeScript (`main.ts`) CSV whole-line deduplicator.
 
 ## Semantics
 
@@ -26,19 +22,19 @@ Single-file, zero-dependency Node.js (`main.mjs`) CSV whole-line deduplicator.
 1. Emits the header line and strips at most one trailing empty line in O(1) before scanning data rows.
 2. Scans each data row to `\n` while computing a 32-bit FNV-1a hash (tracking the prior hash step to handle `\r\n` without re-hashing) followed by a Murmur3 finalizer.
 3. Deduplicates using an open-addressed typed-array hash table (`Int32Array` offsets/lengths + `Uint32Array` hashes) with exact byte-for-byte comparison on every hash match.
-4. Writes kept rows into a single pre-allocated output `Buffer`, coalescing contiguous kept LF-terminated rows into batched `Buffer.copy` calls.
+4. Defers output allocation so unique LF-terminated files return a zero-copy `Buffer.subarray` slice; otherwise coalesces contiguous kept LF-terminated rows into batched `Buffer.copy` calls.
 
 ## Usage
 
-Requires Node.js (ESM, no external packages).
+Requires Node.js 22.18+ / 24+ (native TypeScript execution, no build step or external packages).
 
 ### Batch mode (default)
 
 Reads all `*.in` files from `MAKEFUN_INPUT_DIR` (default `/input`) and writes deduplicated `<id>.out` files to `MAKEFUN_OUTPUT_DIR` (default `/output`), creating the output directory if needed:
 
 ```bash
-node main.mjs
-MAKEFUN_INPUT_DIR=/tmp/in MAKEFUN_OUTPUT_DIR=/tmp/out node main.mjs
+node main.ts
+MAKEFUN_INPUT_DIR=/tmp/in MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 ```
 
 Works from any working directory with a read-only filesystem outside the output directory.
@@ -48,7 +44,7 @@ Works from any working directory with a read-only filesystem outside the output 
 If no `*.in` files are found and stdin is not a TTY, reads from stdin and writes to stdout:
 
 ```bash
-printf 'id,name\n1,alice\n2,bob\n1,alice\n\n' | node main.mjs
+printf 'id,name\n1,alice\n2,bob\n1,alice\n\n' | node main.ts
 ```
 
 ## Example
